@@ -19,7 +19,7 @@ value to be below 20% of total holdings. A buy order spends 25% of total
 holdings, provided that BTC less already-reserved pending buys can cover it and
 that positions at their latest closes plus all pending buy spends will remain
 at or below 60% of equity. Pending buy spends remain in BTC/equity until they
-fill. After a sell is decided, the asset cannot be bought during its next eight
+fill. After a sell is decided, the asset cannot be bought during its next sixteen
 candles unless momentum is above +250 bps.
 
 ## Exits and risk controls

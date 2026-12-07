@@ -183,7 +183,7 @@ function submitSell(asset: Asset, equity: bigint): Action {
   if (amount >= state.quantity) amount = state.quantity;
   if (amount <= 0n) return HOLD;
   pendingOrders.push({ asset, action: "sell", pct: 100, amount });
-  state.reentryCooldownUntilCandle = state.closes.length + 8;
+  state.reentryCooldownUntilCandle = state.closes.length + 16;
   state.guardSell = false;
   return { action: "sell", pct: 100 };
 }
