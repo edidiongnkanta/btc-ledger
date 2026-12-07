@@ -30,6 +30,7 @@ type AssetState = {
   riskOff: boolean;
   riskOffSinceStep: number;
   guardSell: boolean;
+  reentryCooldownUntilCandle: number;
 };
 
 const ASSETS: Asset[] = ["ETH", "SOL", "RAY"];
@@ -46,16 +47,19 @@ const states: Record<Asset, AssetState> = {
     quantity: 0n, closes: [], fastEma: null, slowEma: null,
     momentumBps: null, latestClose: null, highestCloseSinceOpen: null,
     riskOff: false, riskOffSinceStep: 0, guardSell: false,
+    reentryCooldownUntilCandle: 0,
   },
   SOL: {
     quantity: 0n, closes: [], fastEma: null, slowEma: null,
     momentumBps: null, latestClose: null, highestCloseSinceOpen: null,
     riskOff: false, riskOffSinceStep: 0, guardSell: false,
+    reentryCooldownUntilCandle: 0,
   },
   RAY: {
     quantity: 0n, closes: [], fastEma: null, slowEma: null,
     momentumBps: null, latestClose: null, highestCloseSinceOpen: null,
     riskOff: false, riskOffSinceStep: 0, guardSell: false,
+    reentryCooldownUntilCandle: 0,
   },
 };
 
@@ -179,6 +183,7 @@ function submitSell(asset: Asset, equity: bigint): Action {
   if (amount >= state.quantity) amount = state.quantity;
   if (amount <= 0n) return HOLD;
   pendingOrders.push({ asset, action: "sell", pct: 100, amount });
+  state.reentryCooldownUntilCandle = state.closes.length + 8;
   state.guardSell = false;
   return { action: "sell", pct: 100 };
 }
@@ -263,9 +268,9 @@ function chooseAction(candle: Candle, equity: bigint, guardTriggered: boolean): 
   if (state.quantity > 0n && !hasPendingFor(asset)) {
     const bearish = state.fastEma !== null && state.slowEma !== null &&
       state.fastEma < state.slowEma;
-    const momentumExit = state.momentumBps !== null && state.momentumBps < -30n;
+    const momentumExit = state.momentumBps !== null && state.momentumBps < -60n;
     const trailingExit = state.highestCloseSinceOpen !== null &&
-      candle.close * 100n < state.highestCloseSinceOpen * 96n;
+      candle.close * 100n < state.highestCloseSinceOpen * 95n;
     if (bearish || momentumExit || trailingExit) {
       return submitSell(asset, equity);
     }
@@ -292,7 +297,14 @@ function chooseAction(candle: Candle, equity: bigint, guardTriggered: boolean): 
     value(state.quantity, candle.close) * 100n >= equity * 20n ||
     !bullish ||
     state.momentumBps === null ||
-    state.momentumBps <= 80n ||
+    state.momentumBps <= 120n ||
+    state.fastEma === null ||
+    state.slowEma === null ||
+    (state.fastEma - state.slowEma) * 10_000n < state.slowEma * 15n ||
+    (
+      state.closes.length <= state.reentryCooldownUntilCandle &&
+      state.momentumBps <= 250n
+    ) ||
     hasPendingFor(asset)
   ) return HOLD;
 

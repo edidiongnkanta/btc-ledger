@@ -12,18 +12,20 @@ For each asset, fast and slow EMAs use spans 8 and 32. They are updated on
 every close for that asset with fixed-point integer arithmetic. Momentum is the
 16-candle return in basis points, compared as an integer.
 
-A regular buy requires fast EMA above slow EMA and momentum above +80 bps. This
-threshold seeks an edge over the roughly 0.6% round-trip fees, before
-next-open slippage. It also requires the asset's current position value to be
-below 20% of total holdings. A buy order spends 25% of total holdings, provided
-that BTC less already-reserved pending buys can cover it and that positions at
-their latest closes plus all pending buy spends will remain at or below 60% of
-equity. Pending buy spends remain in BTC/equity until they fill.
+A regular buy requires momentum above +120 bps and fast EMA at least 0.15%
+above slow EMA. This threshold seeks an edge over the roughly 0.6% round-trip
+fees, before next-open slippage. It also requires the asset's current position
+value to be below 20% of total holdings. A buy order spends 25% of total
+holdings, provided that BTC less already-reserved pending buys can cover it and
+that positions at their latest closes plus all pending buy spends will remain
+at or below 60% of equity. Pending buy spends remain in BTC/equity until they
+fill. After a sell is decided, the asset cannot be bought during its next eight
+candles unless momentum is above +250 bps.
 
 ## Exits and risk controls
 
 The bot sells 100% of an asset when fast EMA falls below slow EMA, momentum is
-below -30 bps, or its latest close is more than 4% below the highest close
+below -60 bps, or its latest close is more than 5% below the highest close
 recorded since the position was opened. The exit amount is derived from total
 holdings and latest close, capped at the position size; the order fills at the
 next open.
